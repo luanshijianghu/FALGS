@@ -1,0 +1,43 @@
+# MCP 服务器配置文件
+# 每条 server 记录对应一个 MCP 服务器连接
+#
+# transport 类型：
+#   stdio — 本地子进程型服务器（命令行启动，通过标准输入输出通信）
+#   sse   — 远程 HTTP 服务器（Server-Sent Events 传输）
+#
+# 字段说明：
+#   name     — 服务器唯一标识（用于工具名前缀：mcp_{name}__{tool}）
+#   enabled  — false 时跳过连接（不删除条目即可禁用）
+#   command  — STDIO 专属：可执行文件路径（如 npx / python / /usr/local/bin/mcp-server）
+#   args     — STDIO 专属：命令行参数列表
+#   env      — STDIO 专属：额外环境变量（key: value）
+#   url      — SSE 专属：服务器 SSE 端点地址
+
+servers: []
+
+# ──────────────────────────────────────────────────────────────
+# 示例配置（取消注释并修改参数后使用）
+# ──────────────────────────────────────────────────────────────
+
+# 示例 1：本地文件系统 MCP 服务器（只读访问 /data 目录）
+# - name: filesystem
+#   transport: stdio
+#   enabled: false
+#   command: npx
+#   args: ["-y", "@modelcontextprotocol/server-filesystem", "/data"]
+#   env: {}
+
+# 示例 2：本地 Python MCP 服务器脚本
+# - name: internal_tools
+#   transport: stdio
+#   enabled: false
+#   command: python
+#   args: ["-m", "scripts.mcp_server"]
+#   env:
+#     PYTHONPATH: "/app"
+
+# 示例 3：远程 SSE MCP 服务器
+# - name: remote_ops
+#   transport: sse
+#   enabled: false
+#   url: "http://mcp-server.internal:8080/sse"

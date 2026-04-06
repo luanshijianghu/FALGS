@@ -1,0 +1,14 @@
+*.swp
+.idea
+.env
+.idea/*
+.vscode
+__debug_bin
+.DS_Store
+docs/swagger.yaml
+export/
+conf/*
+.claude
+.jbeval
+node_modules
+llm_models.yaml
