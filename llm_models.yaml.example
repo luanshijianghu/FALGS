@@ -1,0 +1,85 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# LLM 多档模型配置
+#
+# models: 有序列表，index 0 = 最便宜/最快，index -1 = 最强
+# node_models: 基础节点 → 模型映射（值为 name 或 index，不填默认 models[0]）
+# auto: agent auto 模式行为参数
+#
+# API Key 写法（两种，优先级：api_key > api_key_env）：
+#   api_key: sk-xxxx              # 直接写 Key 值（不同模型可用不同 Key）
+#   api_key_env: MY_KEY_ENV_VAR   # 从环境变量读取（适合不想明文存 Key 的场景）
+#
+# 注意：若使用 api_key 直接写值，请将此文件加入 .gitignore 避免泄露
+# ─────────────────────────────────────────────────────────────────────────────
+
+models:
+  # ── 快速档（路由、简单查询、记忆提取）─────────────────────────────────────
+  - name: fast
+    provider: openai
+    model: gemini-3.1-flash-lite
+    api_key: XXXXXXXXXXXXXXX
+    base_url: http://XXXXXXXXXX/v1   # 按实际地址填写
+    context_window: 200000
+    price_input_per_1m: 0.80        # USD / 百万 token（用于成本估算）
+    price_output_per_1m: 4.00
+
+  # ── 均衡档（评审、合成、中等复杂推理）──────────────────────────────────────
+  - name: balanced
+    provider: openai
+    model: gemini-3-flash
+    api_key: XXXXXXXXXXXXXX
+    base_url: http://XXXXXXXXXXXX/v1
+    context_window: 200000
+    price_input_per_1m: 3.00
+    price_output_per_1m: 15.00
+
+  # ── 强力档（复杂 Agent 推理、多步骤分析）────────────────────────────────────
+  - name: powerful
+    provider: openai
+    model: claude-sonnet-4-6
+    api_key: XXXXXXXXXXXXXX
+    base_url: http://XXXXXXXXXXXXXX/v1
+    context_window: 200000
+    price_input_per_1m: 15.00
+    price_output_per_1m: 75.00
+
+  # ── 示例：混合使用不同服务商（取消注释即可启用）────────────────────────────
+  # - name: gpt-mini
+  #   provider: openai
+  #   model: gpt-4o-mini
+  #   api_key: sk-openai-xxxx           # 不同 Key
+  #   base_url: https://api.openai.com/v1
+  #   context_window: 128000
+  #   price_input_per_1m: 0.15
+  #   price_output_per_1m: 0.60
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 基础节点静态分配
+# 值：models 中的 name 或 index（0-based，-1 = 最后）
+# 不填的节点默认使用 models[0]（最便宜）
+# ─────────────────────────────────────────────────────────────────────────────
+
+node_models:
+  supervisor:           fast        # 路由分类，无需复杂推理
+  parallel_planner:     balanced        # 任务分解，结构化输出
+  parallel_aggregator:  balanced    # 结果合成，中等复杂度
+  reviewer:             balanced    # 质量评审，中等复杂度
+  direct_answer:        balanced        # 直接回答兜底
+  a2a_coordinator:      balanced        # A2A 协调调度
+
+# ─────────────────────────────────────────────────────────────────────────────
+# auto 模式参数
+# ─────────────────────────────────────────────────────────────────────────────
+
+auto:
+  escalate_on_retry: true           # retry 时自动升一档（true 推荐）
+  # complexity_thresholds:          # 可选：自定义分段阈值
+  #   - 0.33                        # 例：[0.33, 0.67] 对应 3 个模型
+  #   - 0.67                        # 不填则自动均分（1/N, 2/N, ...）
+
+  # ── 档位健康管理（可选，不填则禁用）──────────────────────────────────────
+  tier_health:
+    enabled: true
+    fail_window_seconds: 600        # 滑动窗口：10 分钟内的失败累计
+    fail_threshold: 5               # 累计权重 ≥5 触发降级（普通打回+1，耗尽重试+2）
+    degrade_ttl_seconds: 1800       # 降级持续 30 分钟，到期自动恢复
